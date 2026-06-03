@@ -15,7 +15,8 @@ import { forecast } from './forecast/index.js';
 import { Hub } from './ws/hub.js';
 import { Notifier } from './notify/index.js';
 import { AuthService } from './auth/index.js';
-import { SshCollector, type SshTarget } from './ssh/collector.js';
+import type { SshTarget } from './ssh/collector.js';
+import { SshManager } from './ssh/manager.js';
 import { Scheduler } from './scheduler/index.js';
 
 const PORT = Number(process.env.PORT ?? 3001);
@@ -173,6 +174,51 @@ app.post<{ Params: { id: string } }>('/api/tasks/:id/run', async (req, reply) =>
   return task;
 });
 
+// ── Hôtes SSH agentless (gestion à chaud, lecture seule côté cible) ───────────
+app.get('/api/ssh', async () => ssh.list()); // jamais de secret renvoyé
+
+app.post<{
+  Body: {
+    name?: string;
+    host?: string;
+    port?: number;
+    username?: string;
+    password?: string;
+    privateKey?: string;
+    role?: SshTarget['role'];
+    mount?: string;
+  };
+}>('/api/ssh', async (req, reply) => {
+  if (!requireAuth(req)) return reply.code(401).send({ error: 'authentification requise' });
+  const b = req.body ?? {};
+  if (!b.host || !b.username || (!b.password && !b.privateKey)) {
+    return reply.code(400).send({ error: 'host, username et (password ou privateKey) requis' });
+  }
+  const info = ssh.add({
+    name: b.name || b.host,
+    role: b.role ?? 'edge',
+    host: b.host,
+    port: b.port ?? 22,
+    username: b.username,
+    password: b.password,
+    privateKey: b.privateKey,
+    mount: b.mount,
+  });
+  registerSshHost(info);
+  return info;
+});
+
+app.delete<{ Params: { id: string } }>('/api/ssh/:id', async (req, reply) => {
+  if (!requireAuth(req)) return reply.code(401).send({ error: 'authentification requise' });
+  const { id } = req.params;
+  const removed = ssh.remove(id);
+  if (removed) {
+    hosts.delete(id);
+    hub.broadcast(snapshot());
+  }
+  return { ok: removed };
+});
+
 // ── WebSocket : deux canaux (dashboard /ws, agents /ingest) sur le même serveur.
 // `noServer` + routage manuel de l'upgrade par chemin (deux WSS avec l'option
 // `server` entreraient en conflit sur l'événement upgrade).
@@ -191,8 +237,6 @@ app.server.on('upgrade', (req, socket, head) => {
     socket.destroy();
   }
 });
-
-setupSshCollectors();
 
 // ── Boucle temps réel (simulateur) ───────────────────────────────────────────
 function tick(): void {
@@ -260,8 +304,27 @@ function setupIngest(server: WebSocketServer): void {
   });
 }
 
-// ── Collecte agentless en SSH (lecture seule, configurée par HYPERION_SSH_HOSTS) ─
-function setupSshCollectors(): void {
+// ── Collecte agentless en SSH (lecture seule), gérée à chaud via SshManager ───
+const ssh = new SshManager(
+  (sample) => ingest([sample], Date.now()),
+  (id, online) => {
+    const host = hosts.get(id);
+    if (!host) return;
+    const next = online ? 'online' : 'offline';
+    if (host.status !== next) {
+      host.status = next;
+      hub.broadcast({ type: 'host_status', hostId: id, status: next });
+    }
+  },
+);
+
+/** Enregistre l'hôte dans le parc (visible immédiatement, offline jusqu'au 1er tick). */
+function registerSshHost(t: { id: string; name: string; role: SshTarget['role'] }): void {
+  hosts.set(t.id, { id: t.id, name: t.name, role: t.role, status: 'offline', risk: 'healthy', last: null });
+  hub.broadcast(snapshot());
+}
+
+function setupSshFromEnv(): void {
   const raw = process.env.HYPERION_SSH_HOSTS;
   if (!raw) return;
   let targets: SshTarget[];
@@ -272,27 +335,13 @@ function setupSshCollectors(): void {
     return;
   }
   for (const t of targets) {
-    if (!hosts.has(t.id)) {
-      hosts.set(t.id, { id: t.id, name: t.name, role: t.role, status: 'offline', risk: 'healthy', last: null });
-    }
-    const collector = new SshCollector(
-      t,
-      (sample) => ingest([sample], Date.now()),
-      (online) => {
-        const host = hosts.get(t.id);
-        if (!host) return;
-        const next = online ? 'online' : 'offline';
-        if (host.status !== next) {
-          host.status = next;
-          hub.broadcast({ type: 'host_status', hostId: t.id, status: next });
-        }
-        if (online) hub.broadcast(snapshot());
-      },
-    );
-    collector.start();
-    console.log(`🔐 Collecteur SSH agentless → ${t.username}@${t.host}:${t.port ?? 22} (${t.id})`);
+    const info = ssh.add(t);
+    registerSshHost(info);
+    console.log(`🔐 Collecteur SSH agentless → ${info.username}@${info.host}:${info.port} (${info.id})`);
   }
 }
+
+setupSshFromEnv();
 
 // ── Démarrage ────────────────────────────────────────────────────────────────
 await app.listen({ port: PORT, host: '0.0.0.0' });

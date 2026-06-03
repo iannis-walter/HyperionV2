@@ -4,6 +4,7 @@ import { Header } from './components/Header.tsx';
 import { HostGrid } from './components/HostGrid.tsx';
 import { AlertFeed } from './components/AlertFeed.tsx';
 import { TasksPanel } from './components/TasksPanel.tsx';
+import { SshPanel } from './components/SshPanel.tsx';
 import { HostDetailLayer } from './components/HostDetail.tsx';
 import { Toaster } from './components/Toaster.tsx';
 import { Footer } from './components/Footer.tsx';
@@ -20,6 +21,7 @@ export default function App() {
         </section>
         <div className="flex flex-col gap-6">
           <AlertFeed />
+          <SshPanel />
           <TasksPanel />
         </div>
       </main>

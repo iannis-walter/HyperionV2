@@ -69,6 +69,17 @@ export interface ScheduledTask {
   lastRunSummary?: string;
 }
 
+/** Hôte supervisé en SSH (agentless) — vue publique, SANS secret. */
+export interface SshHostInfo {
+  id: string;
+  name: string;
+  role: HostRole;
+  host: string;
+  port: number;
+  username: string;
+  online: boolean;
+}
+
 /** Messages du dashboard vers le serveur (réservé aux évolutions : config de règles, actions). */
 export type ClientMessage = { type: 'ping' };
 
