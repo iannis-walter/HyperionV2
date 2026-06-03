@@ -54,8 +54,13 @@ export type ServerMessage =
   | { type: 'alert'; alert: Alert }
   | { type: 'host_status'; hostId: HostId; status: 'online' | 'offline' };
 
-/** Messages du client vers le serveur (réservé aux évolutions : config de règles, actions). */
+/** Messages du dashboard vers le serveur (réservé aux évolutions : config de règles, actions). */
 export type ClientMessage = { type: 'ping' };
+
+/** Messages d'un agent (vrai ou simulé) vers le serveur, sur le canal d'ingestion `/ingest`. */
+export type AgentMessage =
+  | { type: 'register'; host: { id: HostId; name: string; role: HostRole } }
+  | { type: 'sample'; sample: MetricSample };
 
 // ── Helpers partagés ────────────────────────────────────────────────────────
 

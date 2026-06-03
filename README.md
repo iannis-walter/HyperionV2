@@ -94,6 +94,22 @@ Le serveur démarre avec quelques hôtes simulés ; ouvre le dashboard et observ
 | `HYPERION_DB` | Chemin d'une base SQLite (ex. `./hyperion.db`) → active la persistance durable de l'historique. Absent = 100 % en mémoire. |
 | `SLACK_WEBHOOK_URL` | Webhook Slack pour les alertes critiques. Absent = log en console. |
 
+**Superviser une vraie machine (agent) :**
+
+Le serveur accepte des agents réels en plus du simulateur, sur le canal `ws://…/ingest`. L'agent lit les métriques système réelles (CPU, mémoire, disque, réseau) et les pousse avec le même protocole :
+
+```bash
+# Sur la machine à superviser (même protocole que le simulateur) :
+HYPERION_SERVER=ws://mon-serveur:3001 HYPERION_ROLE=worker npm run agent
+```
+
+| Variable agent | Effet |
+|---|---|
+| `HYPERION_SERVER` | URL du serveur (défaut `ws://localhost:3001`). |
+| `HYPERION_ROLE` | `web`/`db`/`cache`/`worker`/`edge` (défaut `worker`). |
+| `HYPERION_HOST` | Nom affiché (défaut `os.hostname()`). |
+| `HYPERION_MOUNT` | Point de montage surveillé (défaut `/`). |
+
 ## Architecture en un coup d'œil
 
 ```
@@ -109,7 +125,9 @@ Le serveur démarre avec quelques hôtes simulés ; ouvre le dashboard et observ
 
 Volontairement **hors du MVP** pour garder le projet fini et net plutôt qu'ambitieux à 60 % :
 
-- [ ] **Agent réel** (binaire léger) à la place du simulateur, pour superviser de vraies machines.
+- [x] **Agent réel** (binaire léger) qui supervise de vraies machines via le canal `/ingest`. ✅
+- [x] **Persistance** durable de l'historique (SQLite). ✅
+- [x] **Détection d'hôte offline** (liveness). ✅
 - [ ] Actions de remédiation **sécurisées** (kill process / nice) avec authentification forte — *exclu du MVP par choix de sécurité*.
 - [ ] Authentification + 2FA, multi-utilisateur.
 - [ ] Supervision distante multi-machines via SSH.

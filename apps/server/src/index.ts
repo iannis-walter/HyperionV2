@@ -1,9 +1,11 @@
 import Fastify from 'fastify';
 import cors from '@fastify/cors';
-import { WebSocketServer } from 'ws';
+import { WebSocketServer, type WebSocket } from 'ws';
 import {
   riskFromSample,
+  type AgentMessage,
   type Host,
+  type MetricSample,
   type ServerMessage,
 } from '@hyperion/shared';
 import { Simulator } from './simulator/index.js';
@@ -32,9 +34,40 @@ if (process.env.HYPERION_DB) {
 
 // État courant des hôtes (dérivé à chaque tick).
 const hosts = new Map<string, Host>(simulator.hosts().map((h) => [h.id, h]));
+// Hôtes pilotés par le simulateur : seuls ceux-là sont soumis à la détection
+// de liveness du tick (les agents réels gèrent leur offline à la déconnexion WS).
+const simHostIds = new Set(hosts.keys());
 
 function snapshot(): ServerMessage {
   return { type: 'snapshot', hosts: [...hosts.values()], alerts: rules.openAlerts() };
+}
+
+/**
+ * Chemin d'ingestion commun au simulateur et aux agents réels : stocke, dérive
+ * le risque, persiste, diffuse les métriques puis évalue les règles.
+ */
+function ingest(samples: MetricSample[], now: number): void {
+  for (const s of samples) {
+    store.push(s);
+    const host = hosts.get(s.hostId);
+    if (host) {
+      host.last = s;
+      host.risk = riskFromSample(s);
+      if (host.status === 'offline') {
+        host.status = 'online';
+        hub.broadcast({ type: 'host_status', hostId: host.id, status: 'online' });
+      }
+    }
+  }
+
+  if (persistent && samples.length) persistent.insertMany(samples);
+  if (samples.length) hub.broadcast({ type: 'metrics', samples });
+
+  const { opened, updated, resolved } = rules.evaluate(samples, now);
+  for (const alert of [...opened, ...updated, ...resolved]) {
+    hub.broadcast({ type: 'alert', alert });
+  }
+  for (const alert of [...opened, ...updated]) void notifier.onAlert(alert);
 }
 
 // ── HTTP (Fastify) ───────────────────────────────────────────────────────────
@@ -56,55 +89,95 @@ app.get<{ Params: { id: string }; Querystring: { points?: string } }>(
   },
 );
 
-// ── WebSocket (ws, monté sur le serveur HTTP de Fastify) ─────────────────────
-const wss = new WebSocketServer({ server: app.server, path: '/ws' });
+// ── WebSocket : deux canaux (dashboard /ws, agents /ingest) sur le même serveur.
+// `noServer` + routage manuel de l'upgrade par chemin (deux WSS avec l'option
+// `server` entreraient en conflit sur l'événement upgrade).
+const wss = new WebSocketServer({ noServer: true });
+const ingestWss = new WebSocketServer({ noServer: true });
 const hub = new Hub(wss, snapshot);
+setupIngest(ingestWss);
 
-// ── Boucle temps réel ────────────────────────────────────────────────────────
+app.server.on('upgrade', (req, socket, head) => {
+  const path = (req.url ?? '').split('?')[0];
+  if (path === '/ws') {
+    wss.handleUpgrade(req, socket, head, (ws) => wss.emit('connection', ws, req));
+  } else if (path === '/ingest') {
+    ingestWss.handleUpgrade(req, socket, head, (ws) => ingestWss.emit('connection', ws, req));
+  } else {
+    socket.destroy();
+  }
+});
+
+// ── Boucle temps réel (simulateur) ───────────────────────────────────────────
 function tick(): void {
   const now = Date.now();
   const samples = simulator.sample(now);
   const sampledIds = new Set(samples.map((s) => s.hostId));
 
-  for (const s of samples) {
-    store.push(s);
-    const host = hosts.get(s.hostId);
-    if (host) {
-      host.last = s;
-      host.risk = riskFromSample(s);
-      if (host.status === 'offline') {
-        host.status = 'online';
-        hub.broadcast({ type: 'host_status', hostId: host.id, status: 'online' });
-      }
-    }
-  }
+  ingest(samples, now);
 
-  // Liveness : un hôte absent du tick et précédemment en ligne passe offline.
-  for (const host of hosts.values()) {
-    if (!sampledIds.has(host.id) && host.status === 'online') {
+  // Liveness : un hôte SIMULÉ absent du tick et précédemment en ligne passe offline.
+  for (const id of simHostIds) {
+    const host = hosts.get(id);
+    if (host && !sampledIds.has(id) && host.status === 'online') {
       host.status = 'offline';
-      hub.broadcast({ type: 'host_status', hostId: host.id, status: 'offline' });
+      hub.broadcast({ type: 'host_status', hostId: id, status: 'offline' });
     }
   }
+}
 
-  if (persistent && samples.length) persistent.insertMany(samples);
+// ── Canal d'ingestion des agents réels (/ingest) ─────────────────────────────
+function setupIngest(server: WebSocketServer): void {
+  server.on('connection', (ws: WebSocket) => {
+    let hostId: string | null = null;
 
-  // Diffusion du batch de métriques (un seul message pour tous les hôtes).
-  hub.broadcast({ type: 'metrics', samples });
+    ws.on('message', (raw) => {
+      let msg: AgentMessage;
+      try {
+        msg = JSON.parse(raw.toString()) as AgentMessage;
+      } catch {
+        return;
+      }
 
-  // Évaluation des règles → alertes enrichies.
-  const { opened, updated, resolved } = rules.evaluate(samples, now);
-  for (const alert of [...opened, ...updated, ...resolved]) {
-    hub.broadcast({ type: 'alert', alert });
-  }
-  // Notifie sur ouverture ET escalade vers critical (dédupliqué côté Notifier).
-  for (const alert of [...opened, ...updated]) void notifier.onAlert(alert);
+      if (msg.type === 'register') {
+        hostId = msg.host.id;
+        const existing = hosts.get(hostId);
+        hosts.set(hostId, {
+          id: hostId,
+          name: msg.host.name,
+          role: msg.host.role,
+          status: 'online',
+          risk: existing?.risk ?? 'healthy',
+          last: existing?.last ?? null,
+        });
+        // Les dashboards découvrent le nouvel hôte via un snapshot complet.
+        hub.broadcast(snapshot());
+        console.log(`🔌 Agent connecté : ${hostId} (${msg.host.role})`);
+      } else if (msg.type === 'sample' && hostId) {
+        // On fait confiance à l'id enregistré (un agent ne pousse que son hôte).
+        ingest([{ ...msg.sample, hostId }], Date.now());
+      }
+    });
+
+    const onGone = () => {
+      if (hostId) {
+        const host = hosts.get(hostId);
+        if (host) {
+          host.status = 'offline';
+          hub.broadcast({ type: 'host_status', hostId, status: 'offline' });
+        }
+        console.log(`🔌 Agent déconnecté : ${hostId}`);
+      }
+    };
+    ws.on('close', onGone);
+    ws.on('error', onGone);
+  });
 }
 
 // ── Démarrage ────────────────────────────────────────────────────────────────
 await app.listen({ port: PORT, host: '0.0.0.0' });
 setInterval(tick, TICK_MS);
-console.log(`⚡ Hyperion server — http://localhost:${PORT}  ·  ws://localhost:${PORT}/ws`);
+console.log(`⚡ Hyperion server — http://localhost:${PORT}  ·  ws://localhost:${PORT}/ws  ·  ingest ws://…/ingest`);
 console.log(
   `   ${hosts.size} hôtes simulés · tick ${TICK_MS} ms · incidents : mém web-03, CPU worker-02, disque db-01`,
 );

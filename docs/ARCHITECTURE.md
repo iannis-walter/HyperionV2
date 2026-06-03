@@ -139,9 +139,19 @@ HyperionV2/
     └── DEMO_STORYBOARD.md
 ```
 
+## Agent réel et canal d'ingestion
+
+Le serveur expose deux canaux WebSocket sur le même port (routage manuel de l'`upgrade` par chemin) :
+
+- `/ws` — diffusion **serveur → dashboards** (métriques live, alertes).
+- `/ingest` — ingestion **agents → serveur** (`apps/agent`).
+
+Un **agent réel** (`@hyperion/agent`) lit les métriques système de sa machine (CPU via delta des temps `os.cpus()`, mémoire `os`, disque `fs.statfs`, réseau `/proc/net/dev` sous Linux) et les pousse avec le protocole `AgentMessage` (`register` puis `sample`). Le serveur traite agents réels et simulateur par **le même chemin d'ingestion** (`ingest()`), donc le dashboard ne fait aucune différence. Un agent qui se déconnecte fait passer son hôte `offline`.
+
+> Note : sous macOS, `os.freemem()` sous-estime la mémoire libre (cache agressif) → le % mémoire d'un agent macOS paraît élevé. Sous Linux (cible réelle), la lecture est fidèle.
+
 ## Évolutions (roadmap technique)
 
-- Remplacer le simulateur par un **agent réel** (binaire léger) parlant le même protocole WebSocket → aucun changement côté web.
-- Persistance **TimescaleDB** derrière le ring buffer (même API de lecture).
+- Persistance **TimescaleDB** derrière le ring buffer (même API de lecture) pour le très long terme.
 - **Auth + 2FA** et actions de remédiation sécurisées (réactivation des boutons « Tuer le process »).
 - **Prévision de saturation** par un vrai modèle de série temporelle (backtesté), remplaçant l'extrapolation linéaire du MVP.
