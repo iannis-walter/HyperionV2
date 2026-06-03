@@ -1,0 +1,29 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: radial-gradient(1200px 600px at 70% -10%, #15182400, #0a0b0f 60%), #0a0b0f;
+  color: #e6e8ee;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* uPlot dark theme overrides */
+.uplot,
+.uplot * {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+}
+.u-axis {
+  color: #7c8499;
+}
