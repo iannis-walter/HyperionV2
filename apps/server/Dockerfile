@@ -1,6 +1,8 @@
 # Build
 FROM node:20-alpine AS build
 WORKDIR /app
+# Outils de compilation pour les modules natifs (better-sqlite3) sur Alpine/musl.
+RUN apk add --no-cache python3 make g++
 COPY package.json package-lock.json* ./
 COPY packages/shared/package.json packages/shared/
 COPY apps/server/package.json apps/server/

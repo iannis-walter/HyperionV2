@@ -86,6 +86,14 @@ npm run dev
 
 Le serveur démarre avec quelques hôtes simulés ; ouvre le dashboard et observe les incidents se déclencher.
 
+**Variables d'environnement (serveur, toutes optionnelles) :**
+
+| Variable | Effet |
+|---|---|
+| `PORT` | Port HTTP/WS (défaut `3001`). |
+| `HYPERION_DB` | Chemin d'une base SQLite (ex. `./hyperion.db`) → active la persistance durable de l'historique. Absent = 100 % en mémoire. |
+| `SLACK_WEBHOOK_URL` | Webhook Slack pour les alertes critiques. Absent = log en console. |
+
 ## Architecture en un coup d'œil
 
 ```

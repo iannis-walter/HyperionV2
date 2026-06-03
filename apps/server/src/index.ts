@@ -22,6 +22,14 @@ const store = new MetricStore(HISTORY_CAPACITY);
 const rules = new RulesEngine(store, (hostId) => simulator.activeIncident(hostId, Date.now()));
 const notifier = new Notifier();
 
+// Persistance durable optionnelle (lazy : la dépendance n'est chargée qu'avec HYPERION_DB).
+let persistent: import('./store/sqlite.js').SqliteStore | null = null;
+if (process.env.HYPERION_DB) {
+  const { SqliteStore } = await import('./store/sqlite.js');
+  persistent = new SqliteStore(process.env.HYPERION_DB);
+  console.log(`💾 Persistance SQLite active → ${process.env.HYPERION_DB}`);
+}
+
 // État courant des hôtes (dérivé à chaque tick).
 const hosts = new Map<string, Host>(simulator.hosts().map((h) => [h.id, h]));
 
@@ -43,7 +51,8 @@ app.get<{ Params: { id: string }; Querystring: { points?: string } }>(
     const { id } = req.params;
     if (!hosts.has(id)) return reply.code(404).send({ error: 'host inconnu' });
     const points = req.query.points ? Number(req.query.points) : 600;
-    return store.history(id, points);
+    // L'historique long terme vient de SQLite si la persistance est active, sinon du ring buffer.
+    return persistent ? persistent.history(id, points) : store.history(id, points);
   },
 );
 
@@ -77,6 +86,8 @@ function tick(): void {
       hub.broadcast({ type: 'host_status', hostId: host.id, status: 'offline' });
     }
   }
+
+  if (persistent && samples.length) persistent.insertMany(samples);
 
   // Diffusion du batch de métriques (un seul message pour tous les hôtes).
   hub.broadcast({ type: 'metrics', samples });
