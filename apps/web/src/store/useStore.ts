@@ -18,7 +18,9 @@ interface StoreState {
   series: Record<string, MetricSample[]>;
   alerts: Alert[];
   selectedHost: string | null;
+  token: string | null;
 
+  setToken: (t: string | null) => void;
   setSelected: (id: string | null) => void;
   applySnapshot: (hosts: Host[], alerts: Alert[]) => void;
   applyMetrics: (samples: MetricSample[]) => void;
@@ -34,6 +36,16 @@ export const useStore = create<StoreState>((set) => ({
   series: {},
   alerts: [],
   selectedHost: null,
+  token: typeof localStorage !== 'undefined' ? localStorage.getItem('hyperion_token') : null,
+
+  setToken: (t) =>
+    set(() => {
+      if (typeof localStorage !== 'undefined') {
+        if (t) localStorage.setItem('hyperion_token', t);
+        else localStorage.removeItem('hyperion_token');
+      }
+      return { token: t };
+    }),
 
   setSelected: (id) => set({ selectedHost: id }),
 

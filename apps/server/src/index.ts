@@ -14,6 +14,7 @@ import { RulesEngine } from './rules/index.js';
 import { forecast } from './forecast/index.js';
 import { Hub } from './ws/hub.js';
 import { Notifier } from './notify/index.js';
+import { AuthService } from './auth/index.js';
 
 const PORT = Number(process.env.PORT ?? 3001);
 const TICK_MS = 1000;
@@ -24,6 +25,7 @@ const simulator = new Simulator();
 const store = new MetricStore(HISTORY_CAPACITY);
 const rules = new RulesEngine(store, (hostId) => simulator.activeIncident(hostId, Date.now()));
 const notifier = new Notifier();
+const auth = new AuthService();
 
 // Persistance durable optionnelle (lazy : la dépendance n'est chargée qu'avec HYPERION_DB).
 let persistent: import('./store/sqlite.js').SqliteStore | null = null;
@@ -97,6 +99,29 @@ app.get<{ Params: { id: string } }>('/api/hosts/:id/forecast', async (req, reply
   const hist = store.history(id);
   const now = Date.now();
   return { mem: forecast(hist, 'mem', now), disk: forecast(hist, 'disk', now) };
+});
+
+// ── Auth (mot de passe + 2FA TOTP) ───────────────────────────────────────────
+app.post<{ Body: { password?: string; code?: string } }>('/api/auth/login', async (req, reply) => {
+  const { password = '', code = '' } = req.body ?? {};
+  const token = auth.login(password, code);
+  if (!token) return reply.code(401).send({ error: 'identifiants ou code 2FA invalides' });
+  return { token };
+});
+
+function requireAuth(req: { headers: Record<string, unknown> }): boolean {
+  const header = String(req.headers['authorization'] ?? '');
+  const token = header.startsWith('Bearer ') ? header.slice(7) : undefined;
+  return auth.verify(token);
+}
+
+// Action sûre gâtée derrière l'auth : acquitter une alerte (pas d'action destructive).
+app.post<{ Params: { id: string } }>('/api/alerts/:id/ack', async (req, reply) => {
+  if (!requireAuth(req)) return reply.code(401).send({ error: 'authentification requise' });
+  const alert = rules.acknowledge(req.params.id);
+  if (!alert) return reply.code(404).send({ error: 'alerte inconnue ou déjà résolue' });
+  hub.broadcast({ type: 'alert', alert });
+  return { ok: true, alert };
 });
 
 // ── WebSocket : deux canaux (dashboard /ws, agents /ingest) sur le même serveur.
@@ -191,3 +216,4 @@ console.log(`⚡ Hyperion server — http://localhost:${PORT}  ·  ws://localhos
 console.log(
   `   ${hosts.size} hôtes simulés · tick ${TICK_MS} ms · incidents : mém web-03, CPU worker-02, disque db-01`,
 );
+console.log(`🔐 2FA — scanne ce secret dans ton authenticator :\n   ${auth.otpauthUri()}`);

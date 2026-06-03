@@ -10,8 +10,18 @@ function severityColor(a: Alert): string {
 
 function AlertCard({ alert }: { alert: Alert }) {
   const setSelected = useStore((s) => s.setSelected);
+  const token = useStore((s) => s.token);
+  const setToken = useStore((s) => s.setToken);
   const color = severityColor(alert);
   const resolved = alert.state === 'resolved';
+
+  async function acknowledge() {
+    const res = await fetch(`/api/alerts/${alert.id}/ack`, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${token}` },
+    });
+    if (res.status === 401) setToken(null); // jeton expiré → on redemande la connexion
+  }
 
   return (
     <motion.div
@@ -44,14 +54,33 @@ function AlertCard({ alert }: { alert: Alert }) {
           >
             Surveiller
           </button>
+          {alert.acknowledged ? (
+            <span className="rounded-lg px-2.5 py-1 text-xs" style={{ color: RISK.healthy.hex }}>
+              ✓ acquittée
+            </span>
+          ) : token ? (
+            <button
+              onClick={acknowledge}
+              className="rounded-lg border border-line px-2.5 py-1 text-xs text-white/80 hover:bg-white/5"
+            >
+              Acquitter
+            </button>
+          ) : (
+            <button
+              disabled
+              title="Connecte-toi (mot de passe + 2FA) pour acquitter"
+              className="rounded-lg border border-line px-2.5 py-1 text-xs text-muted/60 cursor-not-allowed"
+            >
+              🔒 Acquitter
+            </button>
+          )}
           <button
             disabled
-            title="Lecture seule au MVP (choix de sécurité)"
-            className="rounded-lg border border-line px-2.5 py-1 text-xs text-muted/60 cursor-not-allowed"
+            title="Action destructive : laissée en roadmap (nécessite agent + exécution sécurisée)"
+            className="rounded-lg border border-line px-2.5 py-1 text-xs text-muted/40 cursor-not-allowed"
           >
             Tuer le process
           </button>
-          <span className="ml-auto text-[10px] uppercase tracking-wider text-muted">lecture seule</span>
         </div>
       )}
     </motion.div>

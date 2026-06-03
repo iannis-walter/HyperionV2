@@ -93,6 +93,10 @@ Le serveur démarre avec quelques hôtes simulés ; ouvre le dashboard et observ
 | `PORT` | Port HTTP/WS (défaut `3001`). |
 | `HYPERION_DB` | Chemin d'une base SQLite (ex. `./hyperion.db`) → active la persistance durable de l'historique. Absent = 100 % en mémoire. |
 | `SLACK_WEBHOOK_URL` | Webhook Slack pour les alertes critiques. Absent = log en console. |
+| `HYPERION_PASSWORD` | Mot de passe opérateur (défaut `hyperion`). |
+| `HYPERION_TOTP_SECRET` | Secret 2FA en base32. Absent = généré au démarrage (l'URI `otpauth://` est affiché en console pour le scanner dans un authenticator). |
+
+> 🔐 **Auth + 2FA** : les actions d'opérateur (ex. *acquitter une alerte*) sont gâtées derrière une authentification mot de passe + **TOTP** (RFC 6238, implémenté maison, testé contre les vecteurs officiels). Les actions **destructives** (kill process) restent volontairement en roadmap : elles exigent un agent de contrôle et une exécution sécurisée.
 
 **Superviser une vraie machine (agent) :**
 
@@ -128,11 +132,12 @@ Volontairement **hors du MVP** pour garder le projet fini et net plutôt qu'ambi
 - [x] **Agent réel** (binaire léger) qui supervise de vraies machines via le canal `/ingest`. ✅
 - [x] **Persistance** durable de l'historique (SQLite). ✅
 - [x] **Détection d'hôte offline** (liveness). ✅
-- [ ] Actions de remédiation **sécurisées** (kill process / nice) avec authentification forte — *exclu du MVP par choix de sécurité*.
-- [ ] Authentification + 2FA, multi-utilisateur.
+- [x] **Authentification + 2FA (TOTP)** et action d'opérateur sûre gâtée (acquittement d'alerte). ✅
+- [x] **Prévision de saturation** par régression linéaire (mémoire/disque). ✅
+- [ ] Actions de remédiation **destructives** (kill process / nice) — nécessitent un agent de contrôle + exécution sécurisée. *Roadmap par choix de sécurité.*
+- [ ] Multi-utilisateur et rôles.
 - [ ] Supervision distante multi-machines via SSH.
-- [ ] Tâches récurrentes (cron) et historique long terme (TimescaleDB).
-- [ ] Analyses prédictives de saturation — *avec un vrai modèle backtesté, pas un buzzword*.
+- [ ] Tâches récurrentes (cron) et historique très long terme (TimescaleDB).
 
 > Ces fonctions sont listées comme **vision**, pas comme dette : le MVP est complet et démontrable sans elles.
 

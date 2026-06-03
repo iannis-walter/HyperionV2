@@ -58,6 +58,17 @@ export class RulesEngine {
     return [...this.open.values()];
   }
 
+  /** Acquitte une alerte ouverte (action d'opérateur authentifié). */
+  acknowledge(id: string): Alert | null {
+    for (const alert of this.open.values()) {
+      if (alert.id === id) {
+        alert.acknowledged = true;
+        return alert;
+      }
+    }
+    return null;
+  }
+
   evaluate(samples: MetricSample[], nowMs: number): RulesResult {
     const result: RulesResult = { opened: [], updated: [], resolved: [] };
     for (const s of samples) {

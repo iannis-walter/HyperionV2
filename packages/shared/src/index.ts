@@ -45,6 +45,8 @@ export interface Alert {
   openedAt: number;
   resolvedAt?: number;
   state: 'open' | 'resolved' | 'archived';
+  /** Acquittée par un opérateur authentifié (action sûre, gâtée derrière l'auth). */
+  acknowledged?: boolean;
 }
 
 /** Messages poussés du serveur vers le client, discriminés par `type`. */
