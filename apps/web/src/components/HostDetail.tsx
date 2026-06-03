@@ -32,6 +32,55 @@ function useMergedSeries(hostId: string): MetricSample[] {
   }, [seed, live]);
 }
 
+interface ForecastEntry {
+  metric: 'mem' | 'disk';
+  usedPct: number;
+  slopePctPerMin: number;
+  r2: number;
+  etaSaturation: number | null;
+}
+type ForecastResponse = { mem: ForecastEntry | null; disk: ForecastEntry | null };
+
+/** Récupère la prévision de saturation (régression côté serveur), rafraîchie périodiquement. */
+function useForecast(hostId: string): ForecastResponse | null {
+  const [data, setData] = useState<ForecastResponse | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    const load = () =>
+      fetch(`/api/hosts/${hostId}/forecast`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d: ForecastResponse | null) => {
+          if (!cancelled) setData(d);
+        })
+        .catch(() => undefined);
+    load();
+    const t = setInterval(load, 3000);
+    return () => {
+      cancelled = true;
+      clearInterval(t);
+    };
+  }, [hostId]);
+  return data;
+}
+
+function ForecastRow({ label, f }: { label: string; f: ForecastEntry | null }) {
+  if (!f) return null;
+  const rising = f.slopePctPerMin > 0.05;
+  const eta = f.etaSaturation;
+  const etaMin = eta ? Math.max(1, Math.round((eta - Date.now()) / 60000)) : null;
+  const color = etaMin !== null && etaMin <= 5 ? RISK.critical.hex : rising ? RISK.warning.hex : RISK.healthy.hex;
+  return (
+    <div className="flex items-center justify-between py-1.5 font-mono text-sm">
+      <span className="text-muted">{label}</span>
+      <span style={{ color }}>
+        {rising ? `+${f.slopePctPerMin.toFixed(1)} %/min` : 'stable'}
+        {etaMin !== null ? ` · saturation ~${etaMin} min` : ' · pas de saturation prévue'}
+        <span className="ml-2 text-[10px] text-muted">R² {f.r2.toFixed(2)}</span>
+      </span>
+    </div>
+  );
+}
+
 function ChartPanel({
   title,
   unit,
@@ -70,6 +119,7 @@ function ChartPanel({
 export function HostDetail({ host }: { host: Host }) {
   const setSelected = useStore((s) => s.setSelected);
   const samples = useMergedSeries(host.id);
+  const fcast = useForecast(host.id);
   const risk = RISK[host.risk];
   const last = host.last;
 
@@ -203,6 +253,21 @@ export function HostDetail({ host }: { host: Host }) {
                   <dd className="text-white">{samples.length}</dd>
                 </div>
               </dl>
+            </div>
+          </div>
+        )}
+
+        {fcast && (fcast.mem || fcast.disk) && (
+          <div className="mt-4 rounded-xl border border-line bg-panel p-4">
+            <div className="flex items-baseline justify-between">
+              <span className="text-xs font-semibold uppercase tracking-wider text-muted">
+                Prévision de saturation
+              </span>
+              <span className="text-[10px] text-muted">régression linéaire · historique récent</span>
+            </div>
+            <div className="mt-2 divide-y divide-line">
+              <ForecastRow label="Mémoire" f={fcast.mem} />
+              <ForecastRow label="Disque" f={fcast.disk} />
             </div>
           </div>
         )}

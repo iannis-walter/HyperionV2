@@ -11,6 +11,7 @@ import {
 import { Simulator } from './simulator/index.js';
 import { MetricStore } from './store/ringBuffer.js';
 import { RulesEngine } from './rules/index.js';
+import { forecast } from './forecast/index.js';
 import { Hub } from './ws/hub.js';
 import { Notifier } from './notify/index.js';
 
@@ -88,6 +89,15 @@ app.get<{ Params: { id: string }; Querystring: { points?: string } }>(
     return persistent ? persistent.history(id, points) : store.history(id, points);
   },
 );
+
+// Prévision de saturation (régression linéaire sur l'historique récent).
+app.get<{ Params: { id: string } }>('/api/hosts/:id/forecast', async (req, reply) => {
+  const { id } = req.params;
+  if (!hosts.has(id)) return reply.code(404).send({ error: 'host inconnu' });
+  const hist = store.history(id);
+  const now = Date.now();
+  return { mem: forecast(hist, 'mem', now), disk: forecast(hist, 'disk', now) };
+});
 
 // ── WebSocket : deux canaux (dashboard /ws, agents /ingest) sur le même serveur.
 // `noServer` + routage manuel de l'upgrade par chemin (deux WSS avec l'option
