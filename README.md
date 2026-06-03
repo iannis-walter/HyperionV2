@@ -1,0 +1,115 @@
+<div align="center">
+
+# 🌅 Hyperion
+
+### Le monitoring qui *met en scène* l'incident, au lieu de te noyer sous 200 métriques.
+
+**Ce qui ne va pas. Pourquoi. Ce que ça menace.** En temps réel, en clair.
+
+<!-- Remplacer par le GIF de la démo (voir docs/DEMO_STORYBOARD.md) -->
+![Démo Hyperion](docs/assets/demo.gif)
+
+[🎬 Démo live](https://hyperion-demo.example.com) · [📐 Architecture](docs/ARCHITECTURE.md) · [🎞️ Storyboard démo](docs/DEMO_STORYBOARD.md)
+
+[![CI](https://github.com/iannis-walter/HyperionV2/actions/workflows/ci.yml/badge.svg)](https://github.com/iannis-walter/HyperionV2/actions/workflows/ci.yml)
+![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
+![WebSocket](https://img.shields.io/badge/Realtime-WebSocket-444)
+![Fastify](https://img.shields.io/badge/Fastify-Node-000?logo=fastify)
+![License](https://img.shields.io/badge/license-MIT-green)
+
+</div>
+
+---
+
+## Le problème
+
+Les outils de monitoring classiques (Nagios, Zabbix, et même Grafana brut) sont **fonctionnellement complets mais visuellement morts**. Face à un mur de 200 courbes, un humain met de longues secondes — sous stress, en pleine nuit — à répondre à la seule question qui compte : *« Est-ce grave, et qu'est-ce que je fais ? »*
+
+Hyperion inverse la priorité : il ne te montre pas *toutes* les données, il te montre **l'histoire de l'incident**.
+
+## L'idée
+
+> Une zone qui passe au rouge pulsant se comprend sans la lire.
+> Une alerte qui dit *« Le job de backup mange 8 Go — résorption dans ~12 min. Surveiller ou tuer ? »* vaut mille seuils dépassés.
+
+Hyperion est un dashboard de supervision **temps réel** pour parc de serveurs, conçu autour d'un principe : **chaque pixel porte une information actionnable**. L'esthétique n'est pas du vernis — c'est de l'économie d'attention cognitive.
+
+## Fonctionnalités (MVP)
+
+- 📡 **Monitoring temps réel multi-hôtes** — CPU, mémoire, disque, réseau, température, poussés en continu par WebSocket.
+- 📈 **Graphes temps réel fluides** sous charge (rendu `uPlot`, 60 fps, downsampling propre).
+- 🚨 **Risk zones animées** — transition douce vert → orange → rouge pulsant, lisible d'un coup d'œil.
+- 🧠 **Alertes narratives contextuelles** — pas « CPU 92 % » mais une phrase qui explique la cause probable et l'horizon.
+- 🔔 **Alerting sur seuils** — règles configurables → notifications (Slack / webhook / email).
+- 🔌 **Reconnexion résiliente** — gestion propre des hôtes `offline`, du backpressure et de la reprise de flux.
+
+> 🧪 La démo embarque un **simulateur d'incidents** (fuite mémoire, pic CPU, saturation disque) : tout tourne sans installer le moindre agent sur de vraies machines.
+
+## Pourquoi pas simplement Grafana / Netdata ?
+
+| | Grafana / Netdata | **Hyperion** |
+|---|---|---|
+| Cible | Ingénieur qui *construit* ses dashboards | Humain qui doit *décider vite* |
+| Lecture | Mur de métriques, à interpréter | Récit de l'incident, déjà interprété |
+| Install | Stack à configurer | `docker compose up`, zéro-config |
+| Parti pris | Exhaustivité | **Lisibilité & priorisation** |
+
+Hyperion ne cherche pas à *remplacer* un Prometheus en production — il explore **l'expérience utilisateur du monitoring**, terrain que les outils historiques ont délaissé. C'est un projet de **conception d'interface temps réel**, pas un énième clone de TSDB.
+
+## Stack
+
+**Frontend** (le cœur du projet)
+- React 18 + TypeScript + Vite
+- Tailwind CSS + **Framer Motion** (les transitions *sont* le produit)
+- **uPlot** pour les graphes temps réel haute fréquence
+- Zustand (état) — pas de Redux, volontairement
+
+**Backend**
+- Node + TypeScript + **Fastify**
+- `ws` pour le WebSocket temps réel
+- Moteur de règles d'alerte + **simulateur d'incidents** intégré
+
+**Infra**
+- npm workspaces (monorepo) · Docker Compose · CI GitHub Actions
+
+➡️ Détails et justifications dans [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Démarrage rapide
+
+```bash
+# Pré-requis : Node 18+
+npm install
+npm run dev
+# → web : http://localhost:5173   ·   api : http://localhost:3001
+```
+
+Le serveur démarre avec quelques hôtes simulés ; ouvre le dashboard et observe les incidents se déclencher.
+
+## Architecture en un coup d'œil
+
+```
+┌──────────────┐   métriques 1/s   ┌──────────────┐   WebSocket   ┌──────────────┐
+│  Simulateur  │ ────────────────▶ │   Serveur    │ ────────────▶ │  Dashboard   │
+│ d'incidents  │                   │  Fastify+ws  │   live + REST │  React/uPlot │
+│ (N hôtes)    │                   │  règles +    │ ◀──────────── │  risk zones  │
+└──────────────┘                   │  historique  │   historique  │  alertes     │
+                                    └──────────────┘               └──────────────┘
+```
+
+## Roadmap
+
+Volontairement **hors du MVP** pour garder le projet fini et net plutôt qu'ambitieux à 60 % :
+
+- [ ] **Agent réel** (binaire léger) à la place du simulateur, pour superviser de vraies machines.
+- [ ] Actions de remédiation **sécurisées** (kill process / nice) avec authentification forte — *exclu du MVP par choix de sécurité*.
+- [ ] Authentification + 2FA, multi-utilisateur.
+- [ ] Supervision distante multi-machines via SSH.
+- [ ] Tâches récurrentes (cron) et historique long terme (TimescaleDB).
+- [ ] Analyses prédictives de saturation — *avec un vrai modèle backtesté, pas un buzzword*.
+
+> Ces fonctions sont listées comme **vision**, pas comme dette : le MVP est complet et démontrable sans elles.
+
+## Licence
+
+MIT — voir [LICENSE](LICENSE).
