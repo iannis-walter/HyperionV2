@@ -172,9 +172,9 @@ export function HostDetail({ host }: { host: Host }) {
           </div>
           <button
             onClick={() => setSelected(null)}
-            className="rounded-lg border border-line px-3 py-1.5 text-sm text-muted hover:bg-white/5 hover:text-white"
+            className="rounded-lg border border-line px-3 py-1.5 text-sm text-muted transition-colors duration-150 ease-out hover:border-white/20 hover:text-white active:scale-[0.97]"
           >
-            Fermer ✕
+            Fermer
           </button>
         </header>
 
@@ -214,7 +214,7 @@ export function HostDetail({ host }: { host: Host }) {
               title="Réseau ↓"
               unit="/s"
               value={formatBytes(last.netRxBps)}
-              color="#60a5fa"
+              color="oklch(0.72 0.03 60)"
               x={x}
               y={net}
               fmtY={bytesFmt}

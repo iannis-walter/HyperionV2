@@ -31,14 +31,14 @@ function AlertCard({ alert }: { alert: Alert }) {
       exit={{ opacity: 0, x: 24 }}
       transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
       className="rounded-xl border bg-panelHi p-3"
-      style={{ borderColor: `${color}55` }}
+      style={{ borderColor: `color-mix(in oklab, ${color} 34%, transparent)` }}
     >
       <div className="flex items-center gap-2">
         <span className="h-2 w-2 rounded-full" style={{ backgroundColor: color }} />
         <span className="font-mono text-sm font-semibold text-white">{alert.hostId}</span>
         <span
           className="ml-auto rounded px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wider"
-          style={{ color, backgroundColor: `${color}1f` }}
+          style={{ color, backgroundColor: `color-mix(in oklab, ${color} 14%, transparent)` }}
         >
           {resolved ? 'résolu' : alert.severity === 'critical' ? 'critique' : 'attention'}
         </span>
@@ -50,36 +50,36 @@ function AlertCard({ alert }: { alert: Alert }) {
         <div className="mt-3 flex items-center gap-2">
           <button
             onClick={() => setSelected(alert.hostId)}
-            className="rounded-lg border border-line px-2.5 py-1 text-xs text-white/80 hover:bg-white/5"
+            className="rounded-lg border border-line px-2.5 py-1 text-xs text-white/80 transition-colors duration-150 ease-out hover:border-white/20 hover:bg-white/5 active:scale-[0.97]"
           >
             Surveiller
           </button>
           {alert.acknowledged ? (
-            <span className="rounded-lg px-2.5 py-1 text-xs" style={{ color: RISK.healthy.hex }}>
-              ✓ acquittée
+            <span className="px-1 text-xs" style={{ color: RISK.healthy.hex }}>
+              acquittée
             </span>
           ) : token ? (
             <button
               onClick={acknowledge}
-              className="rounded-lg border border-line px-2.5 py-1 text-xs text-white/80 hover:bg-white/5"
+              className="rounded-lg border border-line px-2.5 py-1 text-xs text-white/80 transition-colors duration-150 ease-out hover:border-white/20 hover:bg-white/5 active:scale-[0.97]"
             >
               Acquitter
             </button>
           ) : (
             <button
               disabled
-              title="Connecte-toi (mot de passe + 2FA) pour acquitter"
-              className="rounded-lg border border-line px-2.5 py-1 text-xs text-muted/60 cursor-not-allowed"
+              title="Connectez-vous (mot de passe + 2FA) pour acquitter"
+              className="cursor-not-allowed rounded-lg border border-line px-2.5 py-1 text-xs text-muted/60"
             >
-              🔒 Acquitter
+              Acquitter
             </button>
           )}
           <button
             disabled
-            title="Action destructive : laissée en roadmap (nécessite agent + exécution sécurisée)"
-            className="rounded-lg border border-line px-2.5 py-1 text-xs text-muted/40 cursor-not-allowed"
+            title="Action destructive : laissée en roadmap (nécessite un agent de contrôle et une exécution sécurisée)"
+            className="ml-auto cursor-not-allowed text-[10px] uppercase tracking-[0.08em] text-muted/40"
           >
-            Tuer le process
+            kill · roadmap
           </button>
         </div>
       )}
@@ -93,14 +93,14 @@ export function AlertFeed() {
 
   return (
     <aside className="flex w-full flex-col gap-3">
-      <div className="flex items-center justify-between">
-        <h2 className="text-sm font-semibold uppercase tracking-wider text-muted">Alertes</h2>
-        <span className="font-mono text-xs text-muted">{visible.filter((a) => a.state === 'open').length} ouvertes</span>
+      <div className="flex items-baseline justify-between">
+        <h2 className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">Alertes</h2>
+        <span className="tabular font-mono text-xs text-muted">{visible.filter((a) => a.state === 'open').length} ouvertes</span>
       </div>
 
       {visible.length === 0 && (
         <div className="rounded-xl border border-line bg-panel p-4 text-sm text-muted">
-          Aucune alerte. Tous les systèmes sont sains. 🌿
+          Aucune alerte ouverte. Le parc est calme.
         </div>
       )}
 

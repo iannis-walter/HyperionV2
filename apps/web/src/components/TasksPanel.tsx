@@ -116,7 +116,7 @@ export function TasksPanel() {
               </select>
             </div>
             {error && <p className="mt-2 text-xs text-critical">{error}</p>}
-            <button type="submit" className="mt-2 rounded-lg bg-white/10 px-3 py-1.5 text-xs text-white hover:bg-white/15">
+            <button type="submit" className="mt-2 rounded-lg bg-white/10 px-3 py-1.5 text-xs text-white transition-all duration-150 ease-out hover:bg-white/15 active:scale-[0.97]">
               Créer
             </button>
           </motion.form>
@@ -137,10 +137,10 @@ export function TasksPanel() {
           </div>
           {token && (
             <div className="mt-2 flex gap-2">
-              <button onClick={() => runNow(t.id)} className="rounded-lg border border-line px-2 py-0.5 text-[11px] text-white/80 hover:bg-white/5">
+              <button onClick={() => runNow(t.id)} className="rounded-lg border border-line px-2 py-0.5 text-[11px] text-white/80 transition-colors duration-150 ease-out hover:border-white/20 hover:bg-white/5 active:scale-[0.97]">
                 Exécuter
               </button>
-              <button onClick={() => remove(t.id)} className="rounded-lg border border-line px-2 py-0.5 text-[11px] text-muted hover:text-critical">
+              <button onClick={() => remove(t.id)} className="rounded-lg border border-line px-2 py-0.5 text-[11px] text-muted transition-colors duration-150 ease-out hover:text-critical active:scale-[0.97]">
                 Supprimer
               </button>
             </div>

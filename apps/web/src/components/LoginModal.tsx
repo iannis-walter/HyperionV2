@@ -79,11 +79,11 @@ export function LoginModal({ onClose }: { onClose: () => void }) {
           <button
             type="submit"
             disabled={busy || !password || code.length < 6}
-            className="rounded-lg bg-white/10 px-4 py-2 text-sm text-white hover:bg-white/15 disabled:opacity-40"
+            className="rounded-lg bg-white/10 px-4 py-2 text-sm text-white transition-all duration-150 ease-out hover:bg-white/15 active:scale-[0.97] disabled:opacity-40"
           >
             {busy ? '…' : 'Se connecter'}
           </button>
-          <button type="button" onClick={onClose} className="px-3 py-2 text-sm text-muted hover:text-white">
+          <button type="button" onClick={onClose} className="px-3 py-2 text-sm text-muted transition-colors duration-150 ease-out hover:text-white">
             Annuler
           </button>
         </div>

@@ -1,4 +1,3 @@
-import { AnimatePresence } from 'framer-motion';
 import { useStore } from '../store/useStore.ts';
 import { RISK_WEIGHT } from '../theme/risk.ts';
 import { HostCard } from './HostCard.tsx';
@@ -10,7 +9,8 @@ export function HostGrid() {
   const selected = useStore((s) => s.selectedHost);
   const setSelected = useStore((s) => s.setSelected);
 
-  // Tri réactif : le plus urgent en tête (les cartes s'animent à la bascule).
+  // Tri réactif : le plus urgent en tête. Re-placement instantané en grille
+  // (pas d'animation de position → aucun chevauchement pendant le tri).
   const sorted = [...order]
     .map((id) => hosts[id])
     .filter(Boolean)
@@ -18,17 +18,15 @@ export function HostGrid() {
 
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-      <AnimatePresence>
-        {sorted.map((host) => (
-          <HostCard
-            key={host.id}
-            host={host}
-            series={series[host.id] ?? []}
-            selected={selected === host.id}
-            onSelect={() => setSelected(selected === host.id ? null : host.id)}
-          />
-        ))}
-      </AnimatePresence>
+      {sorted.map((host) => (
+        <HostCard
+          key={host.id}
+          host={host}
+          series={series[host.id] ?? []}
+          selected={selected === host.id}
+          onSelect={() => setSelected(selected === host.id ? null : host.id)}
+        />
+      ))}
     </div>
   );
 }

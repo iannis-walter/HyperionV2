@@ -60,7 +60,7 @@ export function LiveChart({ x, y, color, height = 64, min = 0, max, showAxes = f
         {
           stroke: color,
           width: 2,
-          fill: `${color}1a`,
+          fill: `color-mix(in oklab, ${color} 10%, transparent)`,
           points: { show: false },
         },
       ],

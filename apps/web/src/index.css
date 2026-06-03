@@ -4,6 +4,8 @@
 
 :root {
   color-scheme: dark;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 }
 
 html,
@@ -14,23 +16,40 @@ body,
 
 body {
   margin: 0;
-  background: radial-gradient(1200px 600px at 70% -10%, #15182400, #0a0b0f 60%), #0a0b0f;
-  color: #e6e8ee;
+  /* Charcoal chaud : faible lueur en haut, comme un voyant qui couve. */
+  background:
+    radial-gradient(1100px 520px at 78% -8%, oklch(0.66 0.2 25 / 0.05), transparent 60%),
+    oklch(0.165 0.008 50);
+  color: oklch(0.95 0.006 70);
+  font-feature-settings: 'cv11', 'ss01';
   -webkit-font-smoothing: antialiased;
 }
 
-/* Accessibilité : anneau de focus clavier visible et cohérent. */
-:focus-visible {
-  outline: 2px solid #60a5fa;
-  outline-offset: 2px;
-  border-radius: 6px;
+/* Chiffres tabulaires : alignement vertical des métriques. */
+.tabular {
+  font-variant-numeric: tabular-nums;
 }
 
-/* uPlot dark theme overrides */
+/* Accessibilité : anneau de focus clavier net et cohérent. */
+:focus-visible {
+  outline: 2px solid oklch(0.82 0.06 70);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+/* uPlot : police mono cohérente. */
 .uplot,
 .uplot * {
-  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-family: 'Geist Mono', ui-monospace, monospace;
 }
-.u-axis {
-  color: #7c8499;
+
+/* Respecte les préférences de mouvement réduit : on garde l'opacité, on coupe le mouvement. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.08ms !important;
+  }
 }
