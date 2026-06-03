@@ -146,8 +146,9 @@ Volontairement **hors du MVP** pour garder le projet fini et net plutôt qu'ambi
 - [x] **Prévision de saturation** par régression linéaire (mémoire/disque). ✅
 - [ ] Actions de remédiation **destructives** (kill process / nice) — nécessitent un agent de contrôle + exécution sécurisée. *Roadmap par choix de sécurité.*
 - [ ] Multi-utilisateur et rôles.
-- [ ] Supervision distante multi-machines via SSH.
-- [ ] Tâches récurrentes (cron) et historique très long terme (TimescaleDB).
+- [x] **Supervision distante multi-machines via SSH** (agentless, lecture seule). ✅
+- [x] **Tâches récurrentes** (scheduler interne avec parser cron maison). ✅
+- [ ] Historique très long terme (TimescaleDB) ; gestion du crontab système distant.
 
 > Ces fonctions sont listées comme **vision**, pas comme dette : le MVP est complet et démontrable sans elles.
 

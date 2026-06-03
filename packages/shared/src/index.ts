@@ -56,6 +56,19 @@ export type ServerMessage =
   | { type: 'alert'; alert: Alert }
   | { type: 'host_status'; hostId: HostId; status: 'online' | 'offline' };
 
+/** Tâche récurrente du scheduler interne (actions SÛRES uniquement). */
+export type TaskType = 'snapshot' | 'digest' | 'purge';
+
+export interface ScheduledTask {
+  id: string;
+  name: string;
+  cron: string;
+  type: TaskType;
+  enabled: boolean;
+  lastRunAt?: number;
+  lastRunSummary?: string;
+}
+
 /** Messages du dashboard vers le serveur (réservé aux évolutions : config de règles, actions). */
 export type ClientMessage = { type: 'ping' };
 

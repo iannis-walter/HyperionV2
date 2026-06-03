@@ -3,6 +3,7 @@ import { connectRealtime } from './store/useStore.ts';
 import { Header } from './components/Header.tsx';
 import { HostGrid } from './components/HostGrid.tsx';
 import { AlertFeed } from './components/AlertFeed.tsx';
+import { TasksPanel } from './components/TasksPanel.tsx';
 import { HostDetailLayer } from './components/HostDetail.tsx';
 import { Toaster } from './components/Toaster.tsx';
 import { Footer } from './components/Footer.tsx';
@@ -17,7 +18,10 @@ export default function App() {
         <section>
           <HostGrid />
         </section>
-        <AlertFeed />
+        <div className="flex flex-col gap-6">
+          <AlertFeed />
+          <TasksPanel />
+        </div>
       </main>
       <Footer />
       <HostDetailLayer />

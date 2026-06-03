@@ -16,6 +16,7 @@ import { Hub } from './ws/hub.js';
 import { Notifier } from './notify/index.js';
 import { AuthService } from './auth/index.js';
 import { SshCollector, type SshTarget } from './ssh/collector.js';
+import { Scheduler } from './scheduler/index.js';
 
 const PORT = Number(process.env.PORT ?? 3001);
 const TICK_MS = 1000;
@@ -27,6 +28,24 @@ const store = new MetricStore(HISTORY_CAPACITY);
 const rules = new RulesEngine(store, (hostId) => simulator.activeIncident(hostId, Date.now()));
 const notifier = new Notifier();
 const auth = new AuthService();
+
+// Scheduler interne : tâches récurrentes SÛRES (aucune action destructive).
+const scheduler = new Scheduler({
+  snapshot: () => {
+    const list = [...hosts.values()];
+    const c = { healthy: 0, warning: 0, critical: 0 };
+    for (const h of list) c[h.risk] += 1;
+    return `${list.length} hôtes · ${c.healthy} sains, ${c.warning} warn, ${c.critical} crit`;
+  },
+  digest: () => {
+    const open = rules.openAlerts();
+    return open.length ? `${open.length} alerte(s) ouverte(s) : ${open.map((a) => a.hostId).join(', ')}` : 'aucune alerte ouverte';
+  },
+  purge: () => 'historique borné (ring buffer) — rien à purger',
+});
+scheduler.add({ name: 'Digest des alertes', cron: '*/30 * * * * *', type: 'digest' });
+scheduler.add({ name: 'Snapshot du parc', cron: '0 * * * * *', type: 'snapshot' });
+scheduler.start();
 
 // Persistance durable optionnelle (lazy : la dépendance n'est chargée qu'avec HYPERION_DB).
 let persistent: import('./store/sqlite.js').SqliteStore | null = null;
@@ -123,6 +142,35 @@ app.post<{ Params: { id: string } }>('/api/alerts/:id/ack', async (req, reply) =
   if (!alert) return reply.code(404).send({ error: 'alerte inconnue ou déjà résolue' });
   hub.broadcast({ type: 'alert', alert });
   return { ok: true, alert };
+});
+
+// ── Scheduler interne (tâches récurrentes sûres) ─────────────────────────────
+app.get('/api/tasks', async () => scheduler.list());
+
+app.post<{ Body: { name?: string; cron?: string; type?: 'snapshot' | 'digest' | 'purge' } }>(
+  '/api/tasks',
+  async (req, reply) => {
+    if (!requireAuth(req)) return reply.code(401).send({ error: 'authentification requise' });
+    const { name, cron, type } = req.body ?? {};
+    if (!name || !cron || !type) return reply.code(400).send({ error: 'name, cron et type requis' });
+    try {
+      return scheduler.add({ name, cron, type });
+    } catch (err) {
+      return reply.code(400).send({ error: (err as Error).message });
+    }
+  },
+);
+
+app.delete<{ Params: { id: string } }>('/api/tasks/:id', async (req, reply) => {
+  if (!requireAuth(req)) return reply.code(401).send({ error: 'authentification requise' });
+  return { ok: scheduler.remove(req.params.id) };
+});
+
+app.post<{ Params: { id: string } }>('/api/tasks/:id/run', async (req, reply) => {
+  if (!requireAuth(req)) return reply.code(401).send({ error: 'authentification requise' });
+  const task = scheduler.runNow(req.params.id);
+  if (!task) return reply.code(404).send({ error: 'tâche inconnue' });
+  return task;
 });
 
 // ── WebSocket : deux canaux (dashboard /ws, agents /ingest) sur le même serveur.
