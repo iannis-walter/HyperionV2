@@ -49,4 +49,14 @@ describe('Simulator', () => {
     expect(sim.activeIncident('web-03', 60_000)).not.toBeNull();
     expect(sim.activeIncident('web-03', 60_000 + 150_000)).not.toBeNull();
   });
+
+  it('met un hôte en coupure et l’omet du flux', () => {
+    const sim = new Simulator(undefined, 7, 0);
+    // edge-01 : coupure de 70 à 86 s.
+    expect(sim.isOffline('edge-01', 60_000)).toBe(false);
+    expect(sim.isOffline('edge-01', 75_000)).toBe(true);
+    const ids = sim.sample(75_000).map((s) => s.hostId);
+    expect(ids).not.toContain('edge-01');
+    expect(ids).toContain('web-03');
+  });
 });

@@ -55,6 +55,7 @@ const hub = new Hub(wss, snapshot);
 function tick(): void {
   const now = Date.now();
   const samples = simulator.sample(now);
+  const sampledIds = new Set(samples.map((s) => s.hostId));
 
   for (const s of samples) {
     store.push(s);
@@ -62,6 +63,18 @@ function tick(): void {
     if (host) {
       host.last = s;
       host.risk = riskFromSample(s);
+      if (host.status === 'offline') {
+        host.status = 'online';
+        hub.broadcast({ type: 'host_status', hostId: host.id, status: 'online' });
+      }
+    }
+  }
+
+  // Liveness : un hôte absent du tick et précédemment en ligne passe offline.
+  for (const host of hosts.values()) {
+    if (!sampledIds.has(host.id) && host.status === 'online') {
+      host.status = 'offline';
+      hub.broadcast({ type: 'host_status', hostId: host.id, status: 'offline' });
     }
   }
 

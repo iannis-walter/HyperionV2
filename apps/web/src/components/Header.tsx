@@ -29,7 +29,7 @@ export function Header() {
           <span style={{ color: RISK.warning.hex }}>{counts.warning} ⚠</span>
           <span style={{ color: RISK.critical.hex }}>{counts.critical} ●</span>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2" aria-live="polite">
           <span className="relative flex h-2.5 w-2.5">
             <span
               className="absolute inline-flex h-full w-full rounded-full opacity-75"

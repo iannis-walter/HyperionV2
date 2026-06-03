@@ -93,6 +93,25 @@ const DEFAULT_INCIDENTS: Incident[] = [
   },
 ];
 
+/** Coupure d'un hôte : il disparaît du flux → le serveur le détecte `offline`. */
+interface Outage {
+  hostId: string;
+  startS: number;
+  durationS: number;
+  periodS?: number;
+}
+
+const DEFAULT_OUTAGES: Outage[] = [
+  { hostId: 'edge-01', startS: 70, durationS: 16, periodS: 150 },
+];
+
+function isInOutage(o: Outage, elapsedS: number): boolean {
+  let t = elapsedS - o.startS;
+  if (t < 0) return false;
+  if (o.periodS) t = t % o.periodS;
+  return t < o.durationS;
+}
+
 /** Profil d'incident : 0 au repos, monte vers 1 au pic, redescend. Rejoué si `periodS`. */
 function incidentEnvelope(inc: Incident, elapsedS: number): number {
   let t = elapsedS - inc.startS;
@@ -115,9 +134,16 @@ export class Simulator {
     private readonly incidents: Incident[] = DEFAULT_INCIDENTS,
     seed = 0x48595045, // "HYPE"
     nowMs = Date.now(),
+    private readonly outages: Outage[] = DEFAULT_OUTAGES,
   ) {
     this.rand = mulberry32(seed);
     this.startMs = nowMs;
+  }
+
+  /** Un hôte est-il en coupure à cet instant ? (absent du flux → détecté offline) */
+  isOffline(hostId: string, nowMs: number): boolean {
+    const elapsedS = (nowMs - this.startMs) / 1000;
+    return this.outages.some((o) => o.hostId === hostId && isInOutage(o, elapsedS));
   }
 
   hosts(): Host[] {
@@ -141,10 +167,10 @@ export class Simulator {
     return null;
   }
 
-  /** Échantillon de toutes les métriques à `nowMs` pour tous les hôtes. */
+  /** Échantillon des hôtes en ligne à `nowMs` (les hôtes en coupure sont omis). */
   sample(nowMs: number): MetricSample[] {
     const elapsedS = (nowMs - this.startMs) / 1000;
-    return SPECS.map((s) => this.sampleHost(s, elapsedS, nowMs));
+    return SPECS.filter((s) => !this.isOffline(s.id, nowMs)).map((s) => this.sampleHost(s, elapsedS, nowMs));
   }
 
   private sampleHost(s: HostSpec, elapsedS: number, nowMs: number): MetricSample {

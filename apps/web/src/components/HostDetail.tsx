@@ -100,6 +100,9 @@ export function HostDetail({ host }: { host: Host }) {
       onClick={() => setSelected(null)}
     >
       <motion.section
+        role="dialog"
+        aria-modal="true"
+        aria-label={`Détail de l'hôte ${host.name}`}
         className="h-full w-full max-w-3xl overflow-y-auto border-l border-line bg-bg p-6 shadow-2xl"
         initial={{ x: 48, opacity: 0.6 }}
         animate={{ x: 0, opacity: 1 }}
