@@ -8,6 +8,8 @@ services:
     environment:
       - PORT=3001
       # - SLACK_WEBHOOK_URL=https://hooks.slack.com/services/XXX
+      # Collecte agentless en SSH (lecture seule). Décommenter avec le profil `ssh-demo` :
+      # - HYPERION_SSH_HOSTS=[{"id":"linux-demo","name":"linux-demo","role":"edge","host":"demo-host","port":2222,"username":"demo","password":"demopass"}]
 
   web:
     build:
@@ -17,3 +19,15 @@ services:
       - "8080:80"
     depends_on:
       - server
+
+  # Hôte Linux de démo pour tester la collecte agentless en SSH.
+  # Lancer avec : docker compose --profile ssh-demo up
+  demo-host:
+    image: lscr.io/linuxserver/openssh-server:latest
+    profiles: ["ssh-demo"]
+    environment:
+      - PASSWORD_ACCESS=true
+      - USER_NAME=demo
+      - USER_PASSWORD=demopass
+    ports:
+      - "2222:2222"

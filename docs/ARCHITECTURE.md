@@ -150,6 +150,16 @@ Un **agent réel** (`@hyperion/agent`) lit les métriques système de sa machine
 
 > Note : sous macOS, `os.freemem()` sous-estime la mémoire libre (cache agressif) → le % mémoire d'un agent macOS paraît élevé. Sous Linux (cible réelle), la lecture est fidèle.
 
+### Trois voies d'alimentation, un seul chemin d'ingestion
+
+Hyperion sait alimenter ses métriques de trois façons, qui convergent toutes vers la même fonction `ingest()` :
+
+1. **Simulateur** intégré (démo zéro-config).
+2. **Agent réel** poussant en WebSocket (`/ingest`).
+3. **Collecte agentless en SSH** (`apps/server/src/ssh`) : le serveur se connecte à un hôte distant et lit ses métriques **en lecture seule** (`/proc/stat`, `/proc/meminfo`, `df`, `/proc/net/dev`) — rien n'est installé ni modifié sur la cible. Les parsers sont des fonctions pures, testées contre des fixtures `/proc`. Configuré par `HYPERION_SSH_HOSTS`.
+
+Côté dashboard, ces trois sources sont indistinguables.
+
 ## Évolutions (roadmap technique)
 
 - Persistance **TimescaleDB** derrière le ring buffer (même API de lecture) pour le très long terme.

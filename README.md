@@ -114,6 +114,16 @@ HYPERION_SERVER=ws://mon-serveur:3001 HYPERION_ROLE=worker npm run agent
 | `HYPERION_HOST` | Nom affiché (défaut `os.hostname()`). |
 | `HYPERION_MOUNT` | Point de montage surveillé (défaut `/`). |
 
+**Superviser sans agent, en SSH (lecture seule) :**
+
+Pour les machines où l'on ne veut rien installer, le serveur peut collecter les métriques **en SSH, en lecture seule** (lecture de `/proc`, `df` — aucune écriture, aucune commande destructive). Configurer via `HYPERION_SSH_HOSTS` (JSON) :
+
+```bash
+HYPERION_SSH_HOSTS='[{"id":"box-1","name":"box-1","role":"edge","host":"10.0.0.5","port":22,"username":"ops","privateKey":"-----BEGIN..."}]' npm run dev:server
+```
+
+Un hôte de démo Linux + sshd est fourni : `docker compose --profile ssh-demo up`.
+
 ## Architecture en un coup d'œil
 
 ```

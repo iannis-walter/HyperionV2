@@ -15,6 +15,7 @@ import { forecast } from './forecast/index.js';
 import { Hub } from './ws/hub.js';
 import { Notifier } from './notify/index.js';
 import { AuthService } from './auth/index.js';
+import { SshCollector, type SshTarget } from './ssh/collector.js';
 
 const PORT = Number(process.env.PORT ?? 3001);
 const TICK_MS = 1000;
@@ -143,6 +144,8 @@ app.server.on('upgrade', (req, socket, head) => {
   }
 });
 
+setupSshCollectors();
+
 // ── Boucle temps réel (simulateur) ───────────────────────────────────────────
 function tick(): void {
   const now = Date.now();
@@ -207,6 +210,40 @@ function setupIngest(server: WebSocketServer): void {
     ws.on('close', onGone);
     ws.on('error', onGone);
   });
+}
+
+// ── Collecte agentless en SSH (lecture seule, configurée par HYPERION_SSH_HOSTS) ─
+function setupSshCollectors(): void {
+  const raw = process.env.HYPERION_SSH_HOSTS;
+  if (!raw) return;
+  let targets: SshTarget[];
+  try {
+    targets = JSON.parse(raw) as SshTarget[];
+  } catch {
+    console.error('⚠️  HYPERION_SSH_HOSTS : JSON invalide, collecte SSH désactivée.');
+    return;
+  }
+  for (const t of targets) {
+    if (!hosts.has(t.id)) {
+      hosts.set(t.id, { id: t.id, name: t.name, role: t.role, status: 'offline', risk: 'healthy', last: null });
+    }
+    const collector = new SshCollector(
+      t,
+      (sample) => ingest([sample], Date.now()),
+      (online) => {
+        const host = hosts.get(t.id);
+        if (!host) return;
+        const next = online ? 'online' : 'offline';
+        if (host.status !== next) {
+          host.status = next;
+          hub.broadcast({ type: 'host_status', hostId: t.id, status: next });
+        }
+        if (online) hub.broadcast(snapshot());
+      },
+    );
+    collector.start();
+    console.log(`🔐 Collecteur SSH agentless → ${t.username}@${t.host}:${t.port ?? 22} (${t.id})`);
+  }
 }
 
 // ── Démarrage ────────────────────────────────────────────────────────────────
