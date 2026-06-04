@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import type { HostRole, SshHostInfo } from '@hyperion/shared';
 import { useStore } from '../store/useStore.ts';
 import { RISK } from '../theme/risk.ts';
+import { apiUrl } from '../lib/api.ts';
 
 const ROLES: HostRole[] = ['web', 'db', 'cache', 'worker', 'edge'];
 
@@ -16,7 +17,7 @@ export function SshPanel() {
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(() => {
-    fetch('/api/ssh')
+    fetch(apiUrl('/api/ssh'))
       .then((r) => (r.ok ? r.json() : []))
       .then(setHosts)
       .catch(() => undefined);
@@ -34,7 +35,7 @@ export function SshPanel() {
   });
 
   async function remove(id: string) {
-    const res = await fetch(`/api/ssh/${id}`, authed({ method: 'DELETE' }));
+    const res = await fetch(apiUrl(`/api/ssh/${id}`), authed({ method: 'DELETE' }));
     if (res.status === 401) return setToken(null);
     load();
   }
@@ -45,7 +46,7 @@ export function SshPanel() {
     setBusy(true);
     try {
       const res = await fetch(
-        '/api/ssh',
+        apiUrl('/api/ssh'),
         authed({
           method: 'POST',
           headers: { 'content-type': 'application/json' },

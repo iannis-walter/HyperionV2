@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { formatBytes, pct, type Host, type MetricSample } from '@hyperion/shared';
 import { useStore } from '../store/useStore.ts';
 import { RISK } from '../theme/risk.ts';
+import { apiUrl } from '../lib/api.ts';
 import { LiveChart } from './LiveChart.tsx';
 
 /** Fusionne l'historique REST (seed) avec le flux live du store, dédoublonné par ts. */
@@ -13,7 +14,7 @@ function useMergedSeries(hostId: string): MetricSample[] {
   useEffect(() => {
     let cancelled = false;
     setSeed([]);
-    fetch(`/api/hosts/${hostId}/history?points=200`)
+    fetch(apiUrl(`/api/hosts/${hostId}/history?points=200`))
       .then((r) => (r.ok ? r.json() : []))
       .then((data: MetricSample[]) => {
         if (!cancelled) setSeed(data);
@@ -47,7 +48,7 @@ function useForecast(hostId: string): ForecastResponse | null {
   useEffect(() => {
     let cancelled = false;
     const load = () =>
-      fetch(`/api/hosts/${hostId}/forecast`)
+      fetch(apiUrl(`/api/hosts/${hostId}/forecast`))
         .then((r) => (r.ok ? r.json() : null))
         .then((d: ForecastResponse | null) => {
           if (!cancelled) setData(d);

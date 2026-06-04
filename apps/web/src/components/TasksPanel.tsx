@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import type { ScheduledTask, TaskType } from '@hyperion/shared';
 import { useStore } from '../store/useStore.ts';
+import { apiUrl } from '../lib/api.ts';
 
 const TYPE_LABEL: Record<TaskType, string> = {
   snapshot: 'Snapshot parc',
@@ -27,7 +28,7 @@ export function TasksPanel() {
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(() => {
-    fetch('/api/tasks')
+    fetch(apiUrl('/api/tasks'))
       .then((r) => (r.ok ? r.json() : []))
       .then(setTasks)
       .catch(() => undefined);
@@ -45,12 +46,12 @@ export function TasksPanel() {
   });
 
   async function runNow(id: string) {
-    const res = await fetch(`/api/tasks/${id}/run`, authed({ method: 'POST' }));
+    const res = await fetch(apiUrl(`/api/tasks/${id}/run`), authed({ method: 'POST' }));
     if (res.status === 401) return setToken(null);
     load();
   }
   async function remove(id: string) {
-    const res = await fetch(`/api/tasks/${id}`, authed({ method: 'DELETE' }));
+    const res = await fetch(apiUrl(`/api/tasks/${id}`), authed({ method: 'DELETE' }));
     if (res.status === 401) return setToken(null);
     load();
   }
@@ -58,7 +59,7 @@ export function TasksPanel() {
     e.preventDefault();
     setError(null);
     const res = await fetch(
-      '/api/tasks',
+      apiUrl('/api/tasks'),
       authed({ method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name, cron, type }) }),
     );
     if (res.status === 401) return setToken(null);

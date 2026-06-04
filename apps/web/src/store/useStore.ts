@@ -6,6 +6,7 @@ import {
   type MetricSample,
   type ServerMessage,
 } from '@hyperion/shared';
+import { wsUrl } from '../lib/api.ts';
 
 const MAX_POINTS = 120; // points conservés par hôte pour les graphes live
 
@@ -128,14 +129,9 @@ export function connectRealtime(): () => void {
     if (rafId === null) rafId = requestAnimationFrame(flush);
   };
 
-  const url = () => {
-    const proto = location.protocol === 'https:' ? 'wss' : 'ws';
-    return `${proto}://${location.host}/ws`;
-  };
-
   const open = () => {
     setConn(backoff === 500 ? 'connecting' : 'reconnecting');
-    ws = new WebSocket(url());
+    ws = new WebSocket(wsUrl('/ws'));
 
     ws.onopen = () => {
       backoff = 500;

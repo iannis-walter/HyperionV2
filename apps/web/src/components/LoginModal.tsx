@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { useStore } from '../store/useStore.ts';
 import { RISK } from '../theme/risk.ts';
+import { apiUrl } from '../lib/api.ts';
 
 /** Modal d'authentification : mot de passe + code 2FA (TOTP). */
 export function LoginModal({ onClose }: { onClose: () => void }) {
@@ -16,7 +17,7 @@ export function LoginModal({ onClose }: { onClose: () => void }) {
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch('/api/auth/login', {
+      const res = await fetch(apiUrl('/api/auth/login'), {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ password, code }),

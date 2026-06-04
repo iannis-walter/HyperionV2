@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import type { Alert } from '@hyperion/shared';
 import { useStore } from '../store/useStore.ts';
 import { RISK } from '../theme/risk.ts';
+import { apiUrl } from '../lib/api.ts';
 
 function severityColor(a: Alert): string {
   if (a.state === 'resolved') return RISK.healthy.hex;
@@ -16,7 +17,7 @@ function AlertCard({ alert }: { alert: Alert }) {
   const resolved = alert.state === 'resolved';
 
   async function acknowledge() {
-    const res = await fetch(`/api/alerts/${alert.id}/ack`, {
+    const res = await fetch(apiUrl(`/api/alerts/${alert.id}/ack`), {
       method: 'POST',
       headers: { authorization: `Bearer ${token}` },
     });
