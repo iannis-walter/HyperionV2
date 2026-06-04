@@ -19,7 +19,9 @@ interface StoreState {
   alerts: Alert[];
   selectedHost: string | null;
   token: string | null;
+  guideOpen: boolean;
 
+  setGuideOpen: (open: boolean) => void;
   setToken: (t: string | null) => void;
   setSelected: (id: string | null) => void;
   applySnapshot: (hosts: Host[], alerts: Alert[]) => void;
@@ -37,6 +39,9 @@ export const useStore = create<StoreState>((set) => ({
   alerts: [],
   selectedHost: null,
   token: typeof localStorage !== 'undefined' ? localStorage.getItem('hyperion_token') : null,
+  guideOpen: false,
+
+  setGuideOpen: (open) => set({ guideOpen: open }),
 
   setToken: (t) =>
     set(() => {

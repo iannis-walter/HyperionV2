@@ -38,6 +38,7 @@ export function Header() {
   const hosts = useStore((s) => Object.values(s.hosts));
   const token = useStore((s) => s.token);
   const setToken = useStore((s) => s.setToken);
+  const setGuideOpen = useStore((s) => s.setGuideOpen);
   const [showLogin, setShowLogin] = useState(false);
 
   const counts = { healthy: 0, warning: 0, critical: 0 };
@@ -73,6 +74,12 @@ export function Header() {
           <span className="text-xs text-muted">{c.text}</span>
         </div>
 
+        <button
+          onClick={() => setGuideOpen(true)}
+          className="rounded-lg border border-line px-3 py-1.5 text-xs text-muted transition-colors duration-150 ease-out hover:border-white/25 hover:text-white active:scale-[0.97]"
+        >
+          Guide
+        </button>
         <button
           onClick={() => (token ? setToken(null) : setShowLogin(true))}
           className="rounded-lg border border-line px-3 py-1.5 text-xs text-muted transition-colors duration-150 ease-out hover:border-white/25 hover:text-white active:scale-[0.97]"

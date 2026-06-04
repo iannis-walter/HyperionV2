@@ -5,7 +5,7 @@ export function Footer() {
   return (
     <footer className="mt-10 flex flex-col items-center gap-2 border-t border-line pt-5 text-xs text-muted sm:flex-row sm:justify-between">
       <p>
-        <span className="text-white/80">Hyperion</span> — supervision temps réel · démo avec données simulées
+        <span className="text-white/80">Hyperion</span> · supervision temps réel · démo avec données simulées
       </p>
       <nav className="flex items-center gap-4">
         <a href={REPO} target="_blank" rel="noreferrer" className="hover:text-white">
