@@ -9,7 +9,9 @@
 <!-- Remplacer par le GIF de la démo (voir docs/DEMO_STORYBOARD.md) -->
 ![Démo Hyperion](docs/assets/demo.gif)
 
-[🎬 Démo live](https://hyperion-demo.example.com) · [📐 Architecture](docs/ARCHITECTURE.md) · [🎞️ Storyboard démo](docs/DEMO_STORYBOARD.md)
+[🎬 Démo live](https://hyperion-v2-web-iannis-projects.vercel.app) · [📐 Architecture](docs/ARCHITECTURE.md) · [🎞️ Storyboard démo](docs/DEMO_STORYBOARD.md)
+
+> Front déployé sur **Vercel**, backend temps réel sur **Fly.io** (`hyperionv2.fly.dev`).
 
 [![CI](https://github.com/iannis-walter/HyperionV2/actions/workflows/ci.yml/badge.svg)](https://github.com/iannis-walter/HyperionV2/actions/workflows/ci.yml)
 ![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=white)
