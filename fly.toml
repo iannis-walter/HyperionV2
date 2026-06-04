@@ -1,25 +1,25 @@
-# Configuration Fly.io pour le backend Hyperion (serveur temps réel persistant).
-# Déploiement : `fly launch --no-deploy` (réutilise ce fichier) puis `fly deploy`.
-# Le nom d'app doit être unique sur Fly — ajuste-le si besoin.
-app = "hyperion-server"
-primary_region = "cdg"
+# fly.toml — backend Hyperion (serveur temps réel persistant).
+# Déploiement : `fly deploy` depuis la racine du repo.
+
+app = 'hyperionv2'
+primary_region = 'cdg'
 
 [build]
-  dockerfile = "apps/server/Dockerfile"
+  dockerfile = 'Dockerfile'
 
 [env]
-  PORT = "3001"
-  # HYPERION_DB = "/data/hyperion.db"   # active la persistance (nécessite un volume)
-  # SLACK_WEBHOOK_URL = "..."
+  PORT = '3001'
+  # HYPERION_DB = '/data/hyperion.db'   # active la persistance (nécessite un volume)
 
 [http_service]
   internal_port = 3001
   force_https = true
-  # Machine en veille quand inactive (coût minimal) ; réveillée à la 1re requête.
-  auto_stop_machines = "suspend"
+  auto_stop_machines = 'suspend'
   auto_start_machines = true
   min_machines_running = 0
+  processes = ['app']
 
 [[vm]]
-  size = "shared-cpu-1x"
-  memory = "512mb"
+  memory = '512mb'
+  cpu_kind = 'shared'
+  cpus = 1

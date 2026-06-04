@@ -18,7 +18,7 @@ Pré-requis : un compte Fly et `flyctl` (`curl -L https://fly.io/install.sh | sh
 
 ```bash
 fly auth login
-# Depuis la racine du repo (le fly.toml et apps/server/Dockerfile y sont) :
+# Depuis la racine du repo (le fly.toml et Dockerfile (racine) y sont) :
 fly launch --no-deploy          # détecte fly.toml, choisis un nom d'app unique
 fly deploy
 ```

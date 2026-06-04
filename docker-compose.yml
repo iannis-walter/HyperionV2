@@ -2,7 +2,7 @@ services:
   server:
     build:
       context: .
-      dockerfile: apps/server/Dockerfile
+      dockerfile: Dockerfile
     ports:
       - "3001:3001"
     environment:
