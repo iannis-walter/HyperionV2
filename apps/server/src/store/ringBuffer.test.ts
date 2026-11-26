@@ -43,4 +43,15 @@ describe('MetricStore', () => {
     // le pic CPU (99) doit survivre au downsampling
     expect(reduced.some((s) => s.cpu === 99)).toBe(true);
   });
+
+  it.each([-5, 0, Number.NaN, Number.NEGATIVE_INFINITY, 0.5])(
+    'ne boucle pas et reste borné avec maxPoints=%s',
+    (maxPoints) => {
+      const store = new MetricStore(100);
+      for (let i = 0; i < 20; i++) store.push(sample(i));
+      const hist = store.history('h1', maxPoints);
+      expect(hist.length).toBeGreaterThan(0);
+      expect(hist.length).toBeLessThanOrEqual(20);
+    },
+  );
 });

@@ -22,8 +22,12 @@ export class MetricStore {
   /** Historique d'un hôte, éventuellement downsamplé à `maxPoints` (agrégation par bucket). */
   history(hostId: string, maxPoints?: number): MetricSample[] {
     const buf = this.buffers.get(hostId) ?? [];
-    if (!maxPoints || buf.length <= maxPoints) return buf.slice();
-    return downsample(buf, maxPoints);
+    // Garde-fou : une valeur non finie ou < 1 renvoie la fenêtre complète (bornée
+    // par la capacité) au lieu de produire un pas de bucket négatif ou nul.
+    if (maxPoints === undefined || !Number.isFinite(maxPoints) || maxPoints < 1) return buf.slice();
+    const limit = Math.floor(maxPoints);
+    if (buf.length <= limit) return buf.slice();
+    return downsample(buf, limit);
   }
 
   last(hostId: string): MetricSample | null {

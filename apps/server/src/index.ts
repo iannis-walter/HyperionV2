@@ -18,6 +18,7 @@ import { AuthService } from './auth/index.js';
 import type { SshTarget } from './ssh/collector.js';
 import { SshManager } from './ssh/manager.js';
 import { Scheduler } from './scheduler/index.js';
+import { parsePoints } from './http/query.js';
 
 const PORT = Number(process.env.PORT ?? 3001);
 const TICK_MS = 1000;
@@ -107,7 +108,7 @@ app.get<{ Params: { id: string }; Querystring: { points?: string } }>(
   async (req, reply) => {
     const { id } = req.params;
     if (!hosts.has(id)) return reply.code(404).send({ error: 'host inconnu' });
-    const points = req.query.points ? Number(req.query.points) : 600;
+    const points = parsePoints(req.query.points, 600, HISTORY_CAPACITY);
     // L'historique long terme vient de SQLite si la persistance est active, sinon du ring buffer.
     return persistent ? persistent.history(id, points) : store.history(id, points);
   },
