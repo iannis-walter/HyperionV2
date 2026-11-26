@@ -9,9 +9,10 @@
 <!-- Remplacer par le GIF de la démo (voir docs/DEMO_STORYBOARD.md) -->
 ![Démo Hyperion](docs/assets/demo.gif)
 
-[🎬 Démo live](https://hyperion-v2-web-iannis-projects.vercel.app) · [📐 Architecture](docs/ARCHITECTURE.md) · [🎞️ Storyboard démo](docs/DEMO_STORYBOARD.md)
+[🎬 Démo live](https://hyperion-v2-web.vercel.app) · [📐 Architecture](docs/ARCHITECTURE.md) · [🎞️ Storyboard démo](docs/DEMO_STORYBOARD.md)
 
 > Front déployé sur **Vercel**, backend temps réel sur **Fly.io** (`hyperionv2.fly.dev`).
+> ⚠️ Le backend tournait sur l'essai gratuit de Fly.io, aujourd'hui terminé : la démo en ligne n'affiche plus de données. Le projet tourne en local, voir [Démarrage rapide](#démarrage-rapide).
 
 [![CI](https://github.com/iannis-walter/HyperionV2/actions/workflows/ci.yml/badge.svg)](https://github.com/iannis-walter/HyperionV2/actions/workflows/ci.yml)
 ![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=white)
